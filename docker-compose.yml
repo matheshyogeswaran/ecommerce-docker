@@ -1,0 +1,128 @@
+services:
+
+  mysql:
+    image: mysql:8.4
+    container_name: ecommerce-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root123
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - data
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot123"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ecommerce-redis
+    restart: unless-stopped
+    networks:
+      - data
+  haproxy:
+    image: haproxy:2.9-alpine
+    container_name: ecommerce-haproxy
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./haproxy/haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - customer-web-1
+      - customer-web-2
+      - customer-web-3
+      - admin-web
+    networks:
+      - frontend
+
+  customer-api:
+    build: ./customer-api
+    container_name: ecommerce-customer-api
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_USER: customer_user
+      DB_PASSWORD: customer123
+      REDIS_HOST: redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - application
+      - data
+
+  customer-web-1:
+    build: ./customer-web
+    container_name: ecommerce-customer-web-1
+    hostname: customer-web-1
+    restart: unless-stopped
+    depends_on:
+      - customer-api
+    networks:
+      - frontend
+      - application
+
+  customer-web-2:
+    build: ./customer-web
+    container_name: ecommerce-customer-web-2
+    hostname: customer-web-2
+    restart: unless-stopped
+    depends_on:
+      - customer-api
+    networks:
+      - frontend
+      - application
+
+  customer-web-3:
+    build: ./customer-web
+    container_name: ecommerce-customer-web-3
+    hostname: customer-web-3
+    restart: unless-stopped
+    depends_on:
+      - customer-api
+    networks:
+      - frontend
+      - application
+
+  admin-web:
+    build: ./admin-web
+    container_name: ecommerce-admin-web
+    hostname: admin-web
+    restart: unless-stopped
+    depends_on:
+      - admin-api
+    networks:
+      - frontend
+      - application
+
+  admin-api:
+    build: ./admin-api
+    container_name: ecommerce-admin-api
+    restart: unless-stopped
+    environment:
+      DB_HOST: mysql
+      DB_USER: admin_user
+      DB_PASSWORD: admin123
+      REDIS_HOST: redis
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    networks:
+      - application
+      - data
+
+volumes:
+  mysql_data:
+
+networks:
+  frontend:
+  application:
+  data:

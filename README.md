@@ -6,6 +6,8 @@ This project implements a containerised e-commerce system using Docker and Docke
 
 The system provides a customer-facing website and an administration website. HAProxy distributes customer requests across three web servers. Flask APIs handle application logic, MySQL stores product information, and Redis provides caching.
 
+GitHub Repository: https://github.com/matheshyogeswaran/ecommerce-docker
+
 ## 2. Technologies Used
 
 - Docker and Docker Compose
